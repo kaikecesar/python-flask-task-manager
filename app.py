@@ -28,20 +28,22 @@ def create_task():
 
     tasks.append(new_task)
 
-    return jsonify({
-        'message': 'New task successfully created',
-        'status': 201,
-    })
+    return jsonify({ 'message': 'New task successfully created' }), 201
 
 # LIST
 @app.get('/tasks')
 def list_tasks():
-    return jsonify([task.__dict__ for task in tasks]), 200
+    return jsonify(
+        [task.__dict__ for task in tasks if task.deleted_at == None],
+    ), 200
 
 # GET TASK
 @app.get('/tasks/<id_task>')
 def get_task(id_task):
-    task: Task | None = next((item for item in tasks if str(item.id) == id_task), None)
+    task: Task | None = next(
+        (item for item in tasks if str(item.id) == id_task and item.deleted_at == None),
+        None,
+    )
 
     if not task:
         abort(404, description=f'Resource not found: {id_task}')
@@ -51,7 +53,10 @@ def get_task(id_task):
 # UPDATE
 @app.put('/tasks/<id_task>')
 def update_task(id_task):
-    task: Task | None = next((item for item in tasks if str(item.id) == id_task), None)
+    task: Task | None = next(
+        (item for item in tasks if str(item.id) == id_task),
+        None,
+    )
 
     if not task:
         abort(404, description=f'Task not found: {id_task}')
@@ -64,7 +69,22 @@ def update_task(id_task):
     task.completed_at = int(time.time()) if normalized_params.get('completed') else None
     task.updated_at = int(time.time())
 
-    return jsonify({'message': 'New task successfully created'}), 201
+    return jsonify({'message': 'Task successfully udpated'}), 200
+
+# DELETE
+@app.delete('/tasks/<id_task>')
+def delete_task(id_task):
+    task: Task | None = next(
+        (item for item in tasks if str(item.id) == id_task),
+        None,
+    )
+
+    if not task:
+        abort(404, description=f'Task not found: {id_task}')
+
+    task.deleted_at = int(time.time())
+
+    return jsonify({'message': 'Task successfully deleted'}), 200
 
 def _validate_and_normalize_create_task_params(body):
     normalized_params = {}

@@ -12,6 +12,7 @@ app: Flask = Flask(__name__)
 
 tasks: list[Task] = []
 
+# POST
 @app.post('/tasks')
 def create_task():
     body = request.get_json()
@@ -30,6 +31,24 @@ def create_task():
         'message': 'New task successfully created',
         'status': 201,
     })
+
+# LIST
+@app.get('/tasks')
+def list_tasks():
+    return jsonify([task.__dict__ for task in tasks]), 200
+
+# GET TASK
+@app.get('/tasks/<id_task>')
+def get_task(id_task):
+    if not isinstance(id_task, str):
+        abort(400, description='Invalid type: id_task must be a string')
+
+    task: Task | None = next((item for item in tasks if str(item.id) == id_task), None)
+
+    if not task:
+        abort(404, description=f'Resource not found: {id_task}')
+
+    return jsonify(task.__dict__), 200
 
 def __validate_and_normalize_create_task_params(body):
     normalized_params = {}
@@ -52,8 +71,7 @@ def __validate_and_normalize_create_task_params(body):
 
     normalized_params['title'] = title
 
-    return normalized_params
-
+    return normalized_params    
 
 if __name__ == '__main__':
     app.run(debug=True)
